@@ -1,0 +1,261 @@
+
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Електронна черга</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f3f6;
+            margin: 0;
+            padding: 30px;
+            color: #222;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+        }
+
+        input {
+            padding: 10px;
+            margin: 5px 3px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 6px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            margin: 4px 2px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .danger {
+            background: #dc2626;
+        }
+
+        .success {
+            color: #15803d;
+            background: #dcfce7;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .error {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        .closed {
+            color: #dc2626;
+        }
+
+        .open {
+            color: #15803d;
+        }
+
+        li {
+            padding: 5px;
+        }
+
+        form {
+            margin: 10px 0;
+        }
+
+        .queue-actions {
+            border-top: 1px solid #eee;
+            margin-top: 15px;
+            padding-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Електронна черга</h1>
+
+    <div th:if="${success}" class="success"
+         th:text="${success}"></div>
+
+    <div th:if="${error}" class="error"
+         th:text="${error}"></div>
+
+    <!-- Створення черги -->
+    <div class="card">
+
+        <h2>Створити власну чергу</h2>
+
+        <form action="/queues/create" method="post">
+
+            <input type="text" name="name"
+                   placeholder="Назва черги" required>
+
+            <input type="text" name="ownerName"
+                   placeholder="Ваше ім'я (власник)" required>
+
+            <button type="submit">Створити чергу</button>
+
+        </form>
+
+    </div>
+
+    <!-- Перегляд черг -->
+    <h2>Доступні черги</h2>
+
+    <div th:if="${#lists.isEmpty(queues)}" class="card">
+        Поки що немає створених черг.
+    </div>
+
+    <div th:each="queue : ${queues}" class="card">
+
+        <h2 th:text="${queue.name}"></h2>
+
+        <p>
+            ID черги:
+            <b th:text="${queue.id}"></b>
+        </p>
+
+        <p>
+            Власник:
+            <b th:text="${queue.ownerName}"></b>
+        </p>
+
+        <p>
+            Статус:
+            <b th:if="${queue.open}" class="open">Відкрита</b>
+            <b th:unless="${queue.open}" class="closed">Закрита</b>
+        </p>
+
+        <h3>Учасники черги</h3>
+
+        <p th:if="${#lists.isEmpty(queue.entries)}">
+            Черга поки порожня.
+        </p>
+
+        <ol>
+            <li th:each="entry : ${queue.entries}">
+                <span th:text="${entry.username}"></span>
+                (Місце: <span th:text="${entry.position}"></span>)
+            </li>
+        </ol>
+
+        <!-- Запис користувача -->
+        <div th:if="${queue.open}">
+
+            <h3>Зайняти місце</h3>
+
+            <form th:action="@{/queues/{id}/join(id=${queue.id})}"
+                  method="post">
+
+                <input type="text" name="username"
+                       placeholder="Ваше ім'я" required>
+
+                <button type="submit">Записатися</button>
+
+            </form>
+
+        </div>
+
+        <!-- Перегляд місця -->
+        <h3>Перевірити своє місце</h3>
+
+        <form action="/position" method="get">
+
+            <input type="hidden" name="queueId"
+                   th:value="${queue.id}">
+
+            <input type="text" name="username"
+                   placeholder="Ваше ім'я" required>
+
+            <button type="submit">Перевірити</button>
+
+        </form>
+
+        <!-- Функції власника -->
+        <div class="queue-actions">
+
+            <h3>Керування чергою (власник)</h3>
+
+            <form th:action="@{/queues/{id}/next(id=${queue.id})}"
+                  method="post">
+
+                <input type="text" name="ownerName"
+                       placeholder="Ім'я власника" required>
+
+                <button type="submit"
+                        th:disabled="${#lists.isEmpty(queue.entries)}">
+                    Наступний
+                </button>
+
+            </form>
+
+            <form th:action="@{/queues/{id}/remove(id=${queue.id})}"
+                  method="post">
+
+                <input type="text" name="ownerName"
+                       placeholder="Ім'я власника" required>
+
+                <input type="text" name="username"
+                       placeholder="Кого видалити" required>
+
+                <button type="submit" class="danger">
+                    Видалити користувача
+                </button>
+
+            </form>
+
+            <form th:if="${queue.open}"
+                  th:action="@{/queues/{id}/close(id=${queue.id})}"
+                  method="post">
+
+                <input type="text" name="ownerName"
+                       placeholder="Ім'я власника" required>
+
+                <button type="submit" class="danger">
+                    Закрити чергу
+                </button>
+
+            </form>
+
+        </div>
+
+    </div>
+
+</div>
+
+</body>
+</html>
