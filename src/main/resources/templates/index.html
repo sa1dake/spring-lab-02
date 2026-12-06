@@ -154,10 +154,10 @@
             <b th:text="${queue.ownerName}"></b>
         </p>
 
-        <p>
+        <p th:switch="${queue.open}">
             Статус:
-            <b th:if="${queue.open}" class="open">Відкрита</b>
-            <b th:unless="${queue.open}" class="closed">Закрита</b>
+            <b th:case="true" class="open">Відкрита</b>
+            <b th:case="false" class="closed">Закрита</b>
         </p>
 
         <h3>Учасники черги</h3>
